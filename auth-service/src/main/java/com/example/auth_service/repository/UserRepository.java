@@ -7,7 +7,6 @@ import java.util.Optional;
 
 @Repository
 public interface UserRepository extends CrudRepository<User, Long> {
-    User save(User user);
-    Optional<User> getByName(String name);
     Optional<User> getById(Long userId);
+    Optional<User> getByName(String name);
 }

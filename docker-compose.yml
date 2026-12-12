@@ -1,13 +1,65 @@
-
 services:
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26
-    volumes:
-      - ./configs/elasticsearch/config.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
-      - ./docker_volumes/elasticsearch/data:/usr/share/elasticsearch/data
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
     environment:
-      ES_JAVA_OPTS: "-Xmx512m -Xms512m"
-      discovery.type: single-node
+      DB_URL: ${DB_URL}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+    depends_on:
+      authdb:
+        condition: service_healthy
+      liquibase_auth_db:
+       condition: service_completed_successfully
+    networks:
+    - backend
+
+  authdb:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+    - backend
+
+  liquibase_auth_db:
+    image: liquibase/liquibase:4.29
+    depends_on:
+      authdb:
+        condition: service_healthy
+    volumes:
+      - ./auth-service/changelog:/liquibase/changelog
+    environment:
+      LIQUIBASE_COMMAND_URL: ${DB_URL}
+      LIQUIBASE_COMMAND_USERNAME: ${DB_USERNAME}
+      LIQUIBASE_COMMAND_PASSWORD: ${DB_PASSWORD}
+      LIQUIBASE_COMMAND_CHANGELOG_FILE: changelog.yaml
+      LIQUIBASE_SEARCH_PATH: /liquibase/changelog
+    command: update
+    networks:
+    - backend
+
+
+  nginx:
+    image: nginx:alpine
     ports:
-      - "9200:9200"
-      - "9300:9300"
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-service
+    networks:
+      - backend
+
+networks:
+  backend: 
+    driver: bridge

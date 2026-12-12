@@ -15,7 +15,6 @@ import java.time.ZoneId;
 import java.util.Date;
 import java.util.stream.Collectors;
 
-
 @Component
 public class JwtProvider {
 
