@@ -4,20 +4,18 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "jwt")
-public class JwtDto {
+public class JwtRefreshDto {
     @Id()
-    @Column(name = "id")
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    @Column(name = "user_id")
+    @Column(name = "user_id", nullable = false)
     private Long userId;
-    @Column(name = "jwt_hash")
+
+    @Column(name = "jwt_hash", nullable = false, unique = true)
     private String jwtHash;
 
-    public JwtDto() {
+    public JwtRefreshDto() {
     }
 
-    public JwtDto(Long userId, String jwtHash) {
+    public JwtRefreshDto(Long userId, String jwtHash) {
         this.userId = userId;
         this.jwtHash = jwtHash;
     }
