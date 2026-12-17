@@ -1,6 +1,6 @@
 package com.example.auth_service;
 
-import com.example.auth_service.filter.JwtFilter;
+import com.example.auth_service.security.JwtFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

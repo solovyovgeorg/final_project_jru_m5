@@ -7,6 +7,7 @@ import com.example.auth_service.dto.RegisterRequest;
 import com.example.auth_service.exception.AppException;
 import com.example.auth_service.exception.AuthException;
 import com.example.auth_service.exception.UserNotFoundEx;
+import com.example.auth_service.security.JwtProvider;
 import com.example.auth_service.model.*;
 import com.example.auth_service.repository.JwtRepository;
 import com.example.auth_service.repository.RoleRepository;
