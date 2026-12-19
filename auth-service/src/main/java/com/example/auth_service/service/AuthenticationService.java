@@ -56,7 +56,7 @@ public class AuthenticationService {
     public void register(RegisterRequest request) {
         final Role defaultRole = roleRepository.getByAuthority("USER").orElseThrow(() ->new AuthException("Role is null"));
         final String hashPass = encoder.encode(request.getPassword());
-        final User user = new User(request.getName(), hashPass, Set.of(defaultRole));
+        final User user = new User(request.getName(), hashPass, request.getEmail(), Set.of(defaultRole));
         userService.saveUser(user);
     }
 

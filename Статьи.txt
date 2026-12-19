@@ -1,1 +1,2 @@
 ELK - https://habr.com/ru/articles/671344/
+JWT - https://struchkov.dev/blog/ru/jwt-implementation-in-spring/

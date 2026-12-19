@@ -36,6 +36,7 @@ public class JwtProvider {
         return Jwts.builder()
                 .subject(user.getId().toString())
                 .claim("username",user.getName())
+                .claim("email",user.getEmail())
                 .expiration(accessExpiration)
                 .signWith(jwtAccessSecret)
                 .claim("roles", user.getRoles().stream().map(Role::getAuthority).collect(Collectors.toSet()))

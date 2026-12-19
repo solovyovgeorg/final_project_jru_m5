@@ -41,7 +41,7 @@ public class TaskService {
         task.setDeadline(dto.getDeadline());
         task.setTitle(dto.getTitle());
         task.setDescription(dto.getDescription());
-        task.setTaskStatus(TaskStatus.ACTIVE);
+        task.setTaskStatus(TaskStatus.NEW);
         return repository.save(task);
     }
 

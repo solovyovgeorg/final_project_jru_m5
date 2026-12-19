@@ -1,6 +1,7 @@
 package com.example.auth_service.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 
 import java.util.Set;
 
@@ -12,20 +13,24 @@ public class User {
     private Long id;
     @Column(name = "username", unique = true, nullable = false)
     private String name;
+    @Column(name = "email", unique = true)
+    private String email;
     @Column(name = "password",nullable = false)
     private String password;
     @ManyToMany
     @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles;
 
-    public User(String name, String password, Set<Role> roles) {
-        this.name = name;
-        this.password = password;
-        this.roles = roles;
-    }
 
     public User() {
 
+    }
+
+    public User(String name, String hashPass, String email, Set<Role> roles) {
+        this.name = name;
+        this.password = hashPass;
+        this.roles = roles;
+        this.email = email;
     }
 
     public String getName() {
@@ -59,5 +64,13 @@ public class User {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getEmail() {
+        return email;
     }
 }

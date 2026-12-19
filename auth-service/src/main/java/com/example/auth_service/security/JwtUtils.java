@@ -13,6 +13,7 @@ public final class JwtUtils {
         final JwtAuthentication jwtInfoToken = new JwtAuthentication();
         jwtInfoToken.setRoles(getRoles(claims));
         jwtInfoToken.setUserId(claims.getSubject());
+        jwtInfoToken.setEmail(claims.get("email", String.class));
         jwtInfoToken.setUsername(claims.get("username",String.class));
         return jwtInfoToken;
     }

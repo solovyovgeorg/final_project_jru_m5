@@ -11,6 +11,7 @@ public class JwtAuthentication implements Authentication {
     private boolean authenticated;
     private String username;
     private String userId;
+    private String email;
     private Set<Role> roles;
 
     @Override
@@ -40,7 +41,7 @@ public class JwtAuthentication implements Authentication {
 
     @Override
     public void setAuthenticated(boolean isAuthenticated) throws IllegalArgumentException {
-    this.authenticated = isAuthenticated;
+        this.authenticated = isAuthenticated;
     }
 
     @Override
@@ -56,13 +57,23 @@ public class JwtAuthentication implements Authentication {
         this.roles = roles;
     }
 
-    public String getUsername () {
+    public String getUsername() {
         return username;
     }
+
     public void setUsername(String username) {
         this.username = username;
     }
+
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 }

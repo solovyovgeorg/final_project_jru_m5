@@ -11,17 +11,17 @@ public class Task {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @Enumerated(EnumType.STRING)
-    @Column(name = "task_status")
+    @Column(name = "task_status", nullable = false)
     private TaskStatus taskStatus;
     @Column(name = "created", updatable = false,nullable = false)
     private Timestamp createdAt;
-    @Column(name = "deadline")
+    @Column(name = "deadline", nullable = false)
     private Timestamp deadline;
-    @Column(name = "author_id")
+    @Column(name = "author_id", nullable = false)
     private Long authorId;
-    @Column(name = "title")
+    @Column(name = "title", nullable = false)
     private String title;
-    @Column(name = "description")
+    @Column(name = "description", nullable = false)
     private String description;
 
     public Task() {

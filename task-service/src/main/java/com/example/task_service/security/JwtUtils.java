@@ -12,6 +12,7 @@ public final class JwtUtils {
         jwtInfoToken.setRoles(getRoles(claims));
         jwtInfoToken.setUserId(Long.parseLong(claims.getSubject()));
         jwtInfoToken.setUsername(claims.get("username",String.class));
+        jwtInfoToken.setAuthenticated(true);
         return jwtInfoToken;
     }
 
