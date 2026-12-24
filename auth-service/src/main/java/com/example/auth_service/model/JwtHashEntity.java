@@ -1,10 +1,10 @@
-package com.example.auth_service.dto;
+package com.example.auth_service.model;
 
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "jwt")
-public class JwtRefreshDto {
+public class JwtHashEntity {
     @Id()
     @Column(name = "user_id", nullable = false)
     private Long userId;
@@ -12,10 +12,10 @@ public class JwtRefreshDto {
     @Column(name = "jwt_hash", nullable = false, unique = true)
     private String jwtHash;
 
-    public JwtRefreshDto() {
+    public JwtHashEntity() {
     }
 
-    public JwtRefreshDto(Long userId, String jwtHash) {
+    public JwtHashEntity(Long userId, String jwtHash) {
         this.userId = userId;
         this.jwtHash = jwtHash;
     }

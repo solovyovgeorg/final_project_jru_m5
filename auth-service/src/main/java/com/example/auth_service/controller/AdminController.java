@@ -2,6 +2,7 @@ package com.example.auth_service.controller;
 
 import com.example.auth_service.dto.UserResponseDto;
 import com.example.auth_service.service.UserService;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,7 +34,7 @@ public class AdminController {
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<String> deleteUserById(@PathVariable("id") Long id){
         userService.deleteUserById(id);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).body("Deleted");
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
     @PatchMapping("admin/users/{id}/roles")
     @PreAuthorize("hasAuthority('ADMIN')")
@@ -46,6 +47,6 @@ public class AdminController {
     @PreAuthorize("hasAuthority('ADMIN')")
     public ResponseEntity<String> deleteUserRole(@PathVariable("id") Long id, @RequestBody String role) {
         userService.deleteUserRole(id, role);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).body("Deleted");
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

@@ -1,9 +1,13 @@
 package com.example.task_service.dto;
 
+import jakarta.validation.constraints.NotBlank;
+
 import java.sql.Timestamp;
 
 public class TaskCreateDto {
+    @NotBlank(message = "Title must not be blank")
     private String title;
+    @NotBlank(message = "description must not be blank")
     private String description;
     private Timestamp deadline;
 

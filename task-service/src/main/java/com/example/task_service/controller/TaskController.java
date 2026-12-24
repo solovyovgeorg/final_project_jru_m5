@@ -4,6 +4,7 @@ import com.example.task_service.dto.TaskCreateDto;
 import com.example.task_service.model.Task;
 import com.example.task_service.security.JwtAuthentication;
 import com.example.task_service.service.TaskService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,7 +38,7 @@ public class TaskController {
 
     @PostMapping("/")
     @PreAuthorize("hasAuthority('USER')")
-    public ResponseEntity<String> createTask(@RequestBody TaskCreateDto dto) {
+    public ResponseEntity<String> createTask(@Valid @RequestBody TaskCreateDto dto) {
         JwtAuthentication authentication = (JwtAuthentication) SecurityContextHolder.getContext().getAuthentication();
         Long userId = authentication.getUserId();
         taskService.createTaskByDto(dto, userId);

@@ -1,6 +1,6 @@
 package com.example.auth_service.service;
 
-import com.example.auth_service.dto.JwtRefreshDto;
+import com.example.auth_service.model.JwtHashEntity;
 import com.example.auth_service.dto.JwtResponseDto;
 import com.example.auth_service.dto.LoginRequest;
 import com.example.auth_service.dto.RegisterRequest;
@@ -46,7 +46,7 @@ public class AuthenticationService {
             String accessToken = provider.generateAccessToken(user);
             String refreshToken = provider.generateRefreshToken(user);
             String hashRefreshToken = hashToken(refreshToken);
-            jwtRepository.save(new JwtRefreshDto(user.getId(), hashRefreshToken));
+            jwtRepository.save(new JwtHashEntity(user.getId(), hashRefreshToken));
             return new JwtResponseDto(accessToken, refreshToken);
         }
         throw new AuthException("Pass is wrong!");
@@ -65,7 +65,7 @@ public class AuthenticationService {
             final Claims refClaims = provider.getRefreshClaims(refreshToken);
             final Long userId = refClaims.get("userId", Long.class);
             final User user = userService.getById(userId);
-            final JwtRefreshDto jwtHash= jwtRepository.getByUserId(userId)
+            final JwtHashEntity jwtHash= jwtRepository.getByUserId(userId)
                     .orElseThrow(()-> new AuthException("Refresh token (saved hash) not found"));
             if (!hashIsEqual(jwtHash.getJwtHash(), hashToken(refreshToken))) {
                 throw new AuthException("Refresh token (hash's) not equals");

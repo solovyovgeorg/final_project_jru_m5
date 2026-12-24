@@ -1,9 +1,11 @@
 package com.example.auth_service.controller;
+
 import com.example.auth_service.dto.JwtResponseDto;
 import com.example.auth_service.dto.LoginRequest;
 import com.example.auth_service.dto.RegisterRequest;
 import com.example.auth_service.exception.AuthException;
 import com.example.auth_service.service.AuthenticationService;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -21,22 +23,23 @@ public class SecurityController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<JwtResponseDto> Login(@RequestBody LoginRequest request) {
+    public ResponseEntity<JwtResponseDto> Login(@Valid @RequestBody LoginRequest request) {
         JwtResponseDto jwtResponseDto = authService.login(request);
         return ResponseEntity.ok(jwtResponseDto);
     }
 
     @PostMapping("/register")
-    public ResponseEntity<String> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<String> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body("created");
     }
+
     @PostMapping("/refresh")
-    public ResponseEntity<JwtResponseDto> refresh(@RequestHeader(name = "Authorization") String token){
+    public ResponseEntity<JwtResponseDto> refresh(@RequestHeader(name = "Authorization") String token) {
         if (StringUtils.hasText(token) && token.startsWith("Bearer ")) {
             return ResponseEntity.ok(authService.refresh(token.substring(7)));
         }
-      throw new AuthException("Token is invalid");
+        throw new AuthException("Token is invalid");
 
     }
 }
