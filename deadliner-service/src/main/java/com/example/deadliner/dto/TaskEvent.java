@@ -2,25 +2,29 @@ package com.example.deadliner.dto;
 
 import com.example.deadliner.enums.TaskStatus;
 import java.sql.Timestamp;
+import java.util.UUID;
 
 public class TaskEvent {
-    private Long id;
+    private UUID id;
     private Long taskId;
     private Timestamp deadline;
     private TaskStatus status;
 
-    public TaskEvent(Long id, Long taskId, Long authorId, Timestamp deadline, TaskStatus status) {
+    public TaskEvent() {
+    }
+
+    public TaskEvent(UUID id, Long taskId, Long authorId, Timestamp deadline, TaskStatus status) {
         this.id = id;
         this.taskId = taskId;
         this.deadline = deadline;
         this.status = status;
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 

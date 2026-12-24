@@ -25,7 +25,7 @@ logging:
     org.springframework: ERROR
     org.apache.catalina: ERROR
     org.apache.tomcat: ERROR
-    com.example.deadliner: INFO
+    com.example.deadliner: DEBUG
 
 management:
   endpoints:

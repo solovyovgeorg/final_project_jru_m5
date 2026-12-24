@@ -28,3 +28,52 @@ databaseChangeLog:
                   type: VARCHAR(200)
                   constraints:
                     nullable: 50
+
+  - changeSet:
+      id: 02-create-idempotency
+      author: developer
+      changes:
+        - createTable:
+            tableName: idempotency
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: uuid
+                  type: UUID
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 03-create-outbox
+      author: developer
+      changes:
+        - createTable:
+            tableName: outbox
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: task_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: task_status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: outbox_status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false

@@ -80,5 +80,12 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
-                 name: status
-                 type: VARCHAR(50)
+                  name: task_status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: outbox_status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false

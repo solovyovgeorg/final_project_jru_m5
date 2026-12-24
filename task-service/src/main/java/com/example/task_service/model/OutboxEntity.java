@@ -1,13 +1,14 @@
-package com.example.task_service.dto;
+package com.example.task_service.model;
 
 
+import com.example.task_service.enums.OutboxStatus;
 import com.example.task_service.enums.TaskStatus;
 import jakarta.persistence.*;
 import java.sql.Timestamp;
 
 @Entity
 @Table(name = "outbox")
-public class OutboxTaskEntity{
+public class OutboxEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -17,11 +18,14 @@ public class OutboxTaskEntity{
     private Long authorId;
     @Column(name = "deadline")
     private Timestamp deadline;
-    @Column(name = "status")
+    @Column(name = "task_status")
     @Enumerated(EnumType.STRING)
-    private TaskStatus status;
+    private TaskStatus taskStatus;
+    @Column(name = "outbox_status")
+    @Enumerated(EnumType.STRING)
+    private OutboxStatus outboxStatus;
 
-    public OutboxTaskEntity() {
+    public OutboxEntity() {
     }
 
     public Long getId() {
@@ -56,11 +60,19 @@ public class OutboxTaskEntity{
         this.deadline = deadline;
     }
 
-    public TaskStatus getStatus() {
-        return status;
+    public TaskStatus getTaskStatus() {
+        return taskStatus;
     }
 
-    public void setStatus(TaskStatus status) {
-        this.status = status;
+    public void setTaskStatus(TaskStatus taskStatus) {
+        this.taskStatus = taskStatus;
+    }
+
+    public OutboxStatus getOutboxStatus() {
+        return outboxStatus;
+    }
+
+    public void setOutboxStatus(OutboxStatus outboxStatus) {
+        this.outboxStatus = outboxStatus;
     }
 }

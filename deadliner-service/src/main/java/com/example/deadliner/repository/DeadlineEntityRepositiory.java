@@ -10,6 +10,12 @@ import java.util.List;
 
 @Repository
 public interface DeadlineEntityRepositiory extends CrudRepository<DeadlineEntity, Long> {
-    @Query("SELECT d FROM DeadlineEntity d WHERE d.deadline <= :now")
+    @Query(value = """
+    SELECT *
+    FROM deadlines
+    WHERE deadline <= :now
+    AND status NOT in ('ARCHIVED','EXPIRED')
+    """, nativeQuery = true)
     List<DeadlineEntity> findExpired(@Param("now") Timestamp now);
+
 }

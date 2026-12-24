@@ -1,5 +1,5 @@
 package com.example.task_service.enums;
 
 public enum TaskStatus {
-    ACTIVE,EXPIRED,NEW
+    ACTIVE,EXPIRED,NEW, ARCHIVED
 }

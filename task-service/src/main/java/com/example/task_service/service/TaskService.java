@@ -1,12 +1,11 @@
 package com.example.task_service.service;
 
-import com.example.task_service.dto.OutboxTaskEntity;
+import com.example.task_service.model.OutboxEntity;
 import com.example.task_service.dto.TaskCreateDto;
 import com.example.task_service.enums.TaskStatus;
 import com.example.task_service.exception.AccessException;
 import com.example.task_service.exception.NoTaskException;
 import com.example.task_service.model.Task;
-import com.example.task_service.repository.OutboxTaskRepository;
 import com.example.task_service.repository.TaskRepository;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
@@ -14,7 +13,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import java.sql.Timestamp;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -24,15 +22,14 @@ import java.util.Set;
 @Service
 public class TaskService {
     private final TaskRepository repository;
-    private final OutboxTaskRepository outboxTaskRepository;
+    private final OutboxService outboxService;
     private final Logger log = LoggerFactory.getLogger(TaskService.class);
     private final Set<String> availableSortEnvs = Set.of("createdAt", "title", "taskStatus");
 
-    public TaskService(TaskRepository repository, OutboxTaskRepository outboxTaskRepository) {
+    public TaskService(TaskRepository repository, OutboxService outboxService) {
         this.repository = repository;
-        this.outboxTaskRepository = outboxTaskRepository;
+        this.outboxService = outboxService;
     }
-
 
 
     public Task getById(Long id) {
@@ -49,20 +46,19 @@ public class TaskService {
         return task;
     }
 
+
+    /** Транзакционно записывается в БД задача и аутбокс запись о создании задачи (для последующей отправки в брокер)*/
     @Transactional
     public Task createTaskByDto(TaskCreateDto dto, Long authorID) {
         Task task = repository.save(getTaskByCreateDto(dto,authorID));
-        OutboxTaskEntity outboxTaskEntity = getOutboxTaskEntityByTask(task);
-        outboxTaskRepository.save(outboxTaskEntity);
-        log.debug("create task, id: {}",task.getId());
-        log.debug("create taskOutboxEntity, id: {}",outboxTaskEntity.getId());
+        OutboxEntity outboxEntity = outboxService.saveOutboxEntityByTask(task);
+        log.info("create task, id: {}",task.getId());
+        log.debug("create taskOutboxEntity, id: {}",outboxEntity.getId());
         return task;
     }
 
-
-
     public void deleteById(Long taskId) {
-        log.debug("deleting task by Admin, taskId: {}", taskId);
+        log.info("deleting task by Admin, taskId: {}", taskId);
         repository.deleteById(taskId);
     }
     public void deleteByIdAndAuthorId(Long taskId, Long userId) {
@@ -100,12 +96,5 @@ public class TaskService {
         return task;
     }
 
-    private OutboxTaskEntity getOutboxTaskEntityByTask(Task task) {
-        OutboxTaskEntity outboxTaskEntity = new OutboxTaskEntity();
-        outboxTaskEntity.setTaskId(task.getId());
-        outboxTaskEntity.setAuthorId(task.getAuthorId());
-        outboxTaskEntity.setStatus(TaskStatus.NEW);
-        outboxTaskEntity.setDeadline(task.getDeadline());
-        return outboxTaskEntity;
-    }
+
 }
