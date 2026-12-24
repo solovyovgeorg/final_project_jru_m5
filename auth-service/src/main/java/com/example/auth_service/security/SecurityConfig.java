@@ -1,6 +1,5 @@
-package com.example.auth_service;
+package com.example.auth_service.security;
 
-import com.example.auth_service.security.JwtFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,9 +35,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
                         authz -> authz
-                                .requestMatchers("/api/register").permitAll()
-                                .requestMatchers("/api/login").permitAll()
-                                .requestMatchers("/api/refresh").permitAll()
+                                .requestMatchers(
+                                        "/actuator/health",
+                                        "/actuator/prometheus"
+                                ).permitAll()
+                                .requestMatchers("/register").permitAll()
+                                .requestMatchers("/login").permitAll()
+                                .requestMatchers("/refresh").permitAll()
                                 .anyRequest().authenticated()
                 )
                 .addFilterAfter(jwtFilter, UsernamePasswordAuthenticationFilter.class)

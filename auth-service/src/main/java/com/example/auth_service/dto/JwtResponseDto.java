@@ -1,11 +1,11 @@
 package com.example.auth_service.dto;
 
-public class JwtResponse {
+public class JwtResponseDto {
     private final String type = "Bearer ";
     private String accessToken;
     private String refreshToken;
 
-    public JwtResponse(String accessToken, String refreshToken) {
+    public JwtResponseDto(String accessToken, String refreshToken) {
         this.accessToken = accessToken;
         this.refreshToken = refreshToken;
     }

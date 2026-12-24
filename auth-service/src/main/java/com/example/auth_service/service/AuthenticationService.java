@@ -1,12 +1,11 @@
 package com.example.auth_service.service;
 
 import com.example.auth_service.dto.JwtRefreshDto;
-import com.example.auth_service.dto.JwtResponse;
+import com.example.auth_service.dto.JwtResponseDto;
 import com.example.auth_service.dto.LoginRequest;
 import com.example.auth_service.dto.RegisterRequest;
 import com.example.auth_service.exception.AppException;
 import com.example.auth_service.exception.AuthException;
-import com.example.auth_service.exception.UserNotFoundEx;
 import com.example.auth_service.security.JwtProvider;
 import com.example.auth_service.model.*;
 import com.example.auth_service.repository.JwtRepository;
@@ -41,14 +40,14 @@ public class AuthenticationService {
         this.encoder = encoder;
     }
 
-    public JwtResponse login(LoginRequest loginRequest) {
-        final User findedUser = userService.getByName(loginRequest.getName()).orElseThrow(() -> new UserNotFoundEx(loginRequest.getName()));
-        if (encoder.matches(loginRequest.getPassword(), findedUser.getPassword())) {
-            String accessToken = provider.generateAccessToken(findedUser);
-            String refreshToken = provider.generateRefreshToken(findedUser);
+    public JwtResponseDto login(LoginRequest loginRequest) {
+        User user = userService.getByName(loginRequest.getName());
+        if (encoder.matches(loginRequest.getPassword(), user.getPassword())) {
+            String accessToken = provider.generateAccessToken(user);
+            String refreshToken = provider.generateRefreshToken(user);
             String hashRefreshToken = hashToken(refreshToken);
-            jwtRepository.save(new JwtRefreshDto(findedUser.getId(), hashRefreshToken));
-            return new JwtResponse(accessToken, refreshToken);
+            jwtRepository.save(new JwtRefreshDto(user.getId(), hashRefreshToken));
+            return new JwtResponseDto(accessToken, refreshToken);
         }
         throw new AuthException("Pass is wrong!");
     }
@@ -61,24 +60,23 @@ public class AuthenticationService {
     }
 
     @Transactional
-    public JwtResponse refresh(String refreshToken) {
+    public JwtResponseDto refresh(String refreshToken) {
         if (provider.validateRefreshToken(refreshToken)) {
             final Claims refClaims = provider.getRefreshClaims(refreshToken);
-            final String userId = refClaims.getSubject();
-            final Long userIdLongValue = Long.parseLong(userId);
-            final User user = userService.getById(userId)
-                    .orElseThrow(() -> new UserNotFoundEx(userId));
-            final JwtRefreshDto jwtHash= jwtRepository.getByUserId(userIdLongValue)
-                    .orElseThrow(()-> new AuthException("Refresh token (saved hash) not found: " + refreshToken));
+            final Long userId = refClaims.get("userId", Long.class);
+            final User user = userService.getById(userId);
+            final JwtRefreshDto jwtHash= jwtRepository.getByUserId(userId)
+                    .orElseThrow(()-> new AuthException("Refresh token (saved hash) not found"));
             if (!hashIsEqual(jwtHash.getJwtHash(), hashToken(refreshToken))) {
-                throw new AuthException("Refresh token (hash's) not equals: " + refreshToken + " - " + jwtHash.getJwtHash());
+                throw new AuthException("Refresh token (hash's) not equals");
             }
             String accessToken = provider.generateAccessToken(user);
             String newRefreshToken = provider.generateRefreshToken(user);
             jwtHash.setJwtHash(hashToken(newRefreshToken));
-            return new JwtResponse(accessToken, newRefreshToken);
+            jwtRepository.save(jwtHash);
+            return new JwtResponseDto(accessToken, newRefreshToken);
         }
-        throw new AuthException("Refresh token is invalid: " + refreshToken);
+        throw new AuthException("Refresh token is invalid");
     }
     private String hashToken(String token) {
         try {

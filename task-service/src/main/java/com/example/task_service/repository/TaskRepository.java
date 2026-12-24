@@ -10,7 +10,5 @@ import java.util.Optional;
 
 @Repository
 public interface TaskRepository extends CrudRepository<Task, Long> {
-    Optional<List<Task>> findByUserId(Long id);
-
     Optional<List<Task>> findByAuthorId(Long id, Sort sort);
 }

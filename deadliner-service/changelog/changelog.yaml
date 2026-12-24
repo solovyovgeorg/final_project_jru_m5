@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 01-create-deadlines
+      author: developer
+      changes:
+        - createTable:
+            tableName: deadlines
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: task_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deadline
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: 50

@@ -49,3 +49,36 @@ databaseChangeLog:
             columns:
               - column:
                   name: author_id
+
+  - changeSet:
+      id: 02-create-outbox
+      author: developer
+      changes:
+        - createTable:
+            tableName: outbox
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: task_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: author_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deadline
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                 name: status
+                 type: VARCHAR(50)

@@ -20,17 +20,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUserServiceNFEex(UserAlreadyExistEx ex) {
         log.info("User already exist exception: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse("User " + ex.getMessage() + " already exist"));
+                .body(new ErrorResponse(ex.getMessage()));
     }
     @ExceptionHandler(UserNotFoundEx.class)
     public ResponseEntity<ErrorResponse> handleUserServiceNFEex(UserNotFoundEx ex) {
         log.info("User not found: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse("User not found: " + ex.getMessage()));
+                .body(new ErrorResponse(ex.getMessage()));
     }
     @ExceptionHandler(UserServiceException.class)
     public ResponseEntity<ErrorResponse> handleUserServiceNFEex(UserServiceException ex) {
         log.info("User service exception: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse(ex.getMessage()));
+    }
+    @ExceptionHandler(AppException.class)
+    public ResponseEntity<ErrorResponse> handleOtherRuntimeEx(AppException ex) {
+        log.error("App exception: ", ex);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(new ErrorResponse("unknown error"));
     }
 }

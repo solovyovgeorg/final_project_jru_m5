@@ -9,22 +9,18 @@ import io.jsonwebtoken.security.Keys;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
 import javax.crypto.SecretKey;
 
 @Component
-public class JwtProvider {
+public class JwtProviderLite {
 
     private final SecretKey jwtAccessSecret;
-    private final SecretKey jwtRefreshSecret;
-    private final org.slf4j.Logger log = LoggerFactory.getLogger(JwtProvider.class);
-    public JwtProvider(
-            @Value("${jwt.secret.access}") String jwtAccessSecret,
-            @Value("${jwt.secret.refresh}") String jwtRefreshSecret
+    private final org.slf4j.Logger log = LoggerFactory.getLogger(JwtProviderLite.class);
+    public JwtProviderLite(
+            @Value("${jwt.secret.access}") String jwtAccessSecret
     ) {
         this.jwtAccessSecret = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtAccessSecret));
 
-        this.jwtRefreshSecret = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtRefreshSecret));
     }
 
 
@@ -32,9 +28,6 @@ public class JwtProvider {
         return validateToken(accessToken, jwtAccessSecret);
     }
 
-    public boolean validateRefreshToken(String refreshToken) {
-        return validateToken(refreshToken, jwtRefreshSecret);
-    }
 
     private boolean validateToken(String token, SecretKey secret) {
         try {
@@ -53,9 +46,6 @@ public class JwtProvider {
         return getClaims(token, jwtAccessSecret);
     }
 
-    public Claims getRefreshClaims(String token) {
-        return getClaims(token, jwtRefreshSecret);
-    }
 
     private Claims getClaims(String token, SecretKey secret) {
         return Jwts.parser()

@@ -10,7 +10,7 @@ import java.util.Set;
 public class JwtAuthentication implements Authentication {
     private boolean authenticated;
     private String username;
-    private String userId;
+    private Long userId;
     private String email;
     private Set<Role> roles;
 
@@ -49,7 +49,7 @@ public class JwtAuthentication implements Authentication {
         return username;
     }
 
-    public String getUserId() {
+    public Long getUserId() {
         return userId;
     }
 
@@ -65,7 +65,7 @@ public class JwtAuthentication implements Authentication {
         this.username = username;
     }
 
-    public void setUserId(String userId) {
+    public void setUserId(Long userId) {
         this.userId = userId;
     }
 

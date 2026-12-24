@@ -34,7 +34,7 @@ public class JwtProvider {
         final Instant accessExpirationInstant = now.plusMinutes(5).atZone(ZoneId.systemDefault()).toInstant();
         final Date accessExpiration = Date.from(accessExpirationInstant);
         return Jwts.builder()
-                .subject(user.getId().toString())
+                .claim("userId",user.getId())
                 .claim("username",user.getName())
                 .claim("email",user.getEmail())
                 .expiration(accessExpiration)
@@ -48,7 +48,7 @@ public class JwtProvider {
         final Instant refreshExpirationInstant = now.plusDays(30).atZone(ZoneId.systemDefault()).toInstant();
         final Date refreshExpiration = Date.from(refreshExpirationInstant);
         return Jwts.builder()
-                .subject(user.getId().toString())
+                .claim("userId", user.getId())
                 .expiration(refreshExpiration)
                 .signWith(jwtRefreshSecret)
                 .compact();

@@ -1,14 +1,11 @@
 jwt:
   secret:
-    refresh: ${JWT_REFRESH_SECRET}
     access: ${JWT_ACCESS_SECRET}
 spring:
-  config:
-    import: optional:file:.env[.properties]
   datasource:
-    url: ${TASK_DB_URL}
-    username: ${TASK_DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${DB_URL}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -16,11 +13,30 @@ spring:
     show-sql: false
   application:
     name: task-service
-
+  rabbitmq:
+    host: ${RABBIT_HOST}
+    port: ${RABBIT_PORT}
+    username: ${RABBIT_USERNAME}
+    password: ${RABBIT_PASSWORD}
 logging:
+  structured:
+    format:
+      console: logstash
   level:
     root: WARN
     org.springframework: ERROR
     org.apache.catalina: ERROR
     org.apache.tomcat: ERROR
-    com.example.auth_service: INFO
+    com.example.task_service: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}

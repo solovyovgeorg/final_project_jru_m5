@@ -5,7 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.security.core.Authentication;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -15,27 +16,25 @@ import java.io.IOException;
 @Component
 public class JwtFilter extends OncePerRequestFilter {
     private final String AUTHORIZATION = "Authorization";
-    private final JwtProvider jwtProvider;
+    private final JwtProviderLite jwtProviderLite;
+    private final Logger log = LoggerFactory.getLogger(JwtFilter.class);
 
-    public JwtFilter(JwtProvider jwtProvider) {
-        this.jwtProvider = jwtProvider;
+    public JwtFilter(JwtProviderLite jwtProviderLite) {
+        this.jwtProviderLite = jwtProviderLite;
     }
-
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return request.getServletPath().startsWith("/actuator/");
+    }
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-       try {
-
            final String token = getTokenFromRequest(request);
-           if (token != null && jwtProvider.validateAccessToken(token)) {
-
-               final Claims claims = jwtProvider.getAccessClaims(token);
-               final Authentication jwtInfoToken = JwtUtils.generate(claims);
+           if (token != null && jwtProviderLite.validateAccessToken(token)) {
+               final Claims claims = jwtProviderLite.getAccessClaims(token);
+               final JwtAuthentication jwtInfoToken = JwtUtils.generate(claims);
                jwtInfoToken.setAuthenticated(true);
                SecurityContextHolder.getContext().setAuthentication(jwtInfoToken);
            }
-       } catch (NumberFormatException e) {
-           SecurityContextHolder.clearContext();
-       }
         filterChain.doFilter(request, response);
     }
 

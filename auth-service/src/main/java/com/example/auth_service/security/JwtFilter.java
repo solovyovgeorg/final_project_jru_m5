@@ -5,6 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -15,7 +17,7 @@ import java.io.IOException;
 public class JwtFilter extends OncePerRequestFilter {
     private final String AUTHORIZATION = "Authorization";
     private final JwtProvider jwtProvider;
-
+    private final Logger log = LoggerFactory.getLogger(JwtFilter.class);
     public JwtFilter(JwtProvider jwtProvider) {
         this.jwtProvider = jwtProvider;
     }
@@ -28,7 +30,9 @@ public class JwtFilter extends OncePerRequestFilter {
             final JwtAuthentication jwtInfoToken = JwtUtils.generate(claims);
             jwtInfoToken.setAuthenticated(true);
             SecurityContextHolder.getContext().setAuthentication(jwtInfoToken);
+            log.debug("auth is done, user id: ",jwtInfoToken.getUserId());
         }
+        log.debug("no auth, token invalid");
         filterChain.doFilter(request, response);
     }
 
