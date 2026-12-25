@@ -134,7 +134,7 @@ services:
       - backend
 
   nginx:
-    image: nginx:alpine
+    build: ./frontend
     ports:
       - "8080:80"
     volumes:

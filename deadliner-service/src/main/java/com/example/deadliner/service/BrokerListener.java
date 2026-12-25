@@ -4,6 +4,7 @@ import com.example.deadliner.dto.TaskEvent;
 import com.example.deadliner.model.DeadlineEntity;
 import com.example.deadliner.model.IdempotencyEntity;
 import com.example.deadliner.repository.DeadlineEntityRepositiory;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,11 +14,13 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class BrokerListener {
-    private static final Logger log = LoggerFactory.getLogger(BrokerListener.class);
+    private final Logger log = LoggerFactory.getLogger(BrokerListener.class);
+    private final MeterRegistry meterRegistry;
     private final IdempotencyService idempotencyService;
     private final DeadlineEntityRepositiory deadlineEntityRepositiory;
 
-    public BrokerListener(IdempotencyService idempotencyService, DeadlineEntityRepositiory deadlineEntityRepositiory) {
+    public BrokerListener(MeterRegistry meterRegistry, IdempotencyService idempotencyService, DeadlineEntityRepositiory deadlineEntityRepositiory) {
+        this.meterRegistry = meterRegistry;
         this.idempotencyService = idempotencyService;
         this.deadlineEntityRepositiory = deadlineEntityRepositiory;
     }
@@ -29,6 +32,7 @@ public class BrokerListener {
 
         if (!idempotencyService.save(idempotencyEntity)) {
             log.debug("UUID: {} of event is exist, dublicate event detected", event.getId());
+            meterRegistry.counter("deadliner.duplicate_events").increment();
             return;
         }
         DeadlineEntity deadlineEntity = new DeadlineEntity();
@@ -37,6 +41,7 @@ public class BrokerListener {
         deadlineEntity.setTaskStatus(event.getStatus());
 
         deadlineEntityRepositiory.save(deadlineEntity);
+        meterRegistry.counter("deadliner.event.received").increment();
         log.debug("Deadline entity with task id: {} saved", deadlineEntity.getTaskId());
 
     }

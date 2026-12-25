@@ -2,6 +2,9 @@ jwt:
   secret:
     refresh: ${JWT_REFRESH_SECRET}
     access: ${JWT_ACCESS_SECRET}
+admin:
+  username: ${ADMIN_USERNAME}
+  password: ${ADMIN_PASSWORD}
 spring:
   datasource:
     url: ${DB_URL}
@@ -30,7 +33,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: always

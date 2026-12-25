@@ -1,15 +1,585 @@
 openapi: 3.0.3
 info:
   title: API task app
-  description: API task app
+  description: |
+    Документация HTTP API приложения для управления задачами и дедлайнами.
+
+    Внешние запросы проходят через nginx:
+    - `/auth/**` проксируется в auth-service (регистрация, аутентификация, управление пользователями);
+    - `/tasks/**` проксируется в task-service (CRUD задач).
+
+    deadliner-service не имеет HTTP-эндпоинтов и общается с task-service через RabbitMQ
+    (очереди `task.created.queue`, `task.changestatus.queue`).
   version: 0.1.0
 servers:
   - url: http://localhost:8080
+    description: nginx (docker-compose)
+
+tags:
+  - name: Авторизация
+    description: Регистрация, вход и обновление JWT-токенов
+  - name: Администрирование
+    description: Управление пользователями и ролями (требуется роль ADMIN)
+  - name: Задачи
+    description: Управление задачами пользователя
+
 paths:
   /auth/register:
     post:
       summary: Регистрация нового пользователя
       tags: [Авторизация]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: alice
+              password: secret123
+              email: alice@example.com
+      responses:
+        '201':
+          description: Пользователь создан, назначена роль USER
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: created
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Пользователь с таким именем уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: alice
+
+  /auth/login:
+    post:
+      summary: Вход в систему
+      tags: [Авторизация]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              name: alice
+              password: secret123
       responses:
         '200':
-          description: OK
+          description: Пара access/refresh токенов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwtResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: Неверный пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Pass is wrong!
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: 'Not found: alice'
+
+  /auth/refresh:
+    post:
+      summary: Обновление JWT-токенов
+      description: |
+        В заголовке `Authorization` передаётся refresh-токен в формате `Bearer <refreshToken>`.
+        Старый refresh-токен после успешного обновления становится недействительным.
+      tags: [Авторизация]
+      security: []
+      parameters:
+        - in: header
+          name: Authorization
+          required: true
+          description: Refresh-токен в формате `Bearer <refreshToken>`
+          schema:
+            type: string
+            pattern: '^Bearer .+$'
+            example: Bearer eyJhbGciOiJIUzI1NiJ9...
+      responses:
+        '200':
+          description: Новая пара access/refresh токенов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwtResponseDto'
+        '403':
+          description: Токен не передан в формате Bearer, невалиден или не совпадает с сохранённым хэшем
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidHeader:
+                  value:
+                    message: Token is invalid
+                invalidToken:
+                  value:
+                    message: Refresh token is invalid
+                hashMismatch:
+                  value:
+                    message: Refresh token (hash's) not equals
+
+  /auth/admin/users:
+    get:
+      summary: Получить список всех пользователей
+      tags: [Администрирование]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponseDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /auth/admin/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      summary: Получить пользователя по id
+      tags: [Администрирование]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Данные пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponseDto'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: 'Not found: 42'
+    delete:
+      summary: Удалить пользователя
+      tags: [Администрирование]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Пользователь удалён
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /auth/admin/users/{id}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      summary: Добавить пользователю роль
+      description: Роль передаётся строкой в теле запроса и приводится к верхнему регистру.
+      tags: [Администрирование]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/RoleName'
+            example: admin
+      responses:
+        '200':
+          description: Роль добавлена
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: done
+        '403':
+          description: Нет прав или роль не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Role unknown not found
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: 'Not found: 42'
+    delete:
+      summary: Удалить у пользователя роль
+      description: Роль передаётся строкой в теле запроса и приводится к верхнему регистру.
+      tags: [Администрирование]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              $ref: '#/components/schemas/RoleName'
+            example: admin
+      responses:
+        '204':
+          description: Роль удалена
+        '403':
+          description: Нет прав или роль не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Role unknown not found
+        '404':
+          description: Пользователь не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /tasks/:
+    get:
+      summary: Получить задачи текущего пользователя
+      tags: [Задачи]
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: sortBy
+          required: false
+          description: Поле сортировки
+          schema:
+            type: string
+            enum: [createdAt, title, taskStatus]
+            default: createdAt
+      responses:
+        '200':
+          description: Список задач пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '403':
+          description: Нет роли USER или недопустимое поле сортировки
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Access denied
+        '404':
+          description: Задачи не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Task not found
+    post:
+      summary: Создать задачу
+      description: Создаёт задачу со статусом NEW и запись в outbox для отправки события в RabbitMQ.
+      tags: [Задачи]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateDto'
+            example:
+              title: Подготовить отчёт
+              description: Сдать до конца месяца
+              deadline: '2026-12-31T10:00:00Z'
+      responses:
+        '200':
+          description: Задача создана
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: created
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /tasks/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      summary: Получить задачу по id
+      tags: [Задачи]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Задача
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '403':
+          description: Задача принадлежит другому пользователю
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Access denied
+        '404':
+          description: Задача не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Task not found
+    delete:
+      summary: Удалить свою задачу
+      tags: [Задачи]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Задача удалена
+        '403':
+          description: Задача принадлежит другому пользователю
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Access denied
+        '404':
+          description: Задача не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Task not found
+
+  /tasks/admin/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    delete:
+      summary: Удалить задачу (администратор)
+      tags: [Задачи]
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Задача удалена
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access-токен, полученный в `/auth/login` или `/auth/refresh`
+
+  parameters:
+    UserId:
+      in: path
+      name: id
+      required: true
+      description: Идентификатор пользователя
+      schema:
+        type: integer
+        format: int64
+      example: 1
+    TaskId:
+      in: path
+      name: id
+      required: true
+      description: Идентификатор задачи
+      schema:
+        type: integer
+        format: int64
+      example: 10
+
+  responses:
+    BadRequest:
+      description: Некорректный запрос или ошибка валидации
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            message: Invalid request body
+    Forbidden:
+      description: Доступ запрещён (нет токена, неверный токен или недостаточно прав)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, password, email]
+      properties:
+        name:
+          type: string
+          description: Имя пользователя (уникальное)
+          minLength: 1
+          example: alice
+        password:
+          type: string
+          minLength: 1
+          format: password
+          example: secret123
+        email:
+          type: string
+          format: email
+          example: alice@example.com
+
+    LoginRequest:
+      type: object
+      required: [name, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: alice
+        password:
+          type: string
+          minLength: 1
+          format: password
+          example: secret123
+
+    JwtResponseDto:
+      type: object
+      properties:
+        type:
+          type: string
+          example: 'Bearer '
+        accessToken:
+          type: string
+          example: eyJhbGciOiJIUzI1NiJ9...
+        refreshToken:
+          type: string
+          example: eyJhbGciOiJIUzI1NiJ9...
+
+    UserResponseDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: alice
+        email:
+          type: string
+          format: email
+          example: alice@example.com
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+
+    Role:
+      type: object
+      properties:
+        authority:
+          type: string
+          enum: [USER, ADMIN]
+          example: USER
+
+    RoleName:
+      type: string
+      description: Название роли (регистр не важен)
+      enum: [user, admin, USER, ADMIN]
+      example: admin
+
+    TaskCreateDto:
+      type: object
+      required: [title, description, deadline]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          example: Подготовить отчёт
+        description:
+          type: string
+          minLength: 1
+          example: Сдать до конца месяца
+        deadline:
+          type: string
+          format: date-time
+          example: '2026-12-31T10:00:00Z'
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 10
+        taskStatus:
+          $ref: '#/components/schemas/TaskStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-12-25T12:00:00Z'
+        deadline:
+          type: string
+          format: date-time
+          example: '2026-12-31T10:00:00Z'
+        authorId:
+          type: integer
+          format: int64
+          example: 1
+        title:
+          type: string
+          example: Подготовить отчёт
+        description:
+          type: string
+          example: Сдать до конца месяца
+
+    TaskStatus:
+      type: string
+      enum: [ACTIVE, EXPIRED, NEW, ARCHIVED]
+      example: NEW
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Invalid request body

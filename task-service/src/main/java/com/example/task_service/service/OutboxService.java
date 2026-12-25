@@ -18,7 +18,7 @@ public class OutboxService {
         OutboxEntity outboxEntity = new OutboxEntity();
         outboxEntity.setTaskId(task.getId());
         outboxEntity.setAuthorId(task.getAuthorId());
-        outboxEntity.setTaskStatus(TaskStatus.NEW);
+        outboxEntity.setTaskStatus(TaskStatus.ACTIVE);
         outboxEntity.setDeadline(task.getDeadline());
         outboxEntity.setOutboxStatus(OutboxStatus.PROCESS);
         return repository.save(outboxEntity);

@@ -19,8 +19,8 @@ public class GlobalExceptionHandler {
     }
     @ExceptionHandler(NoTaskException.class)
     public ResponseEntity<ErrorResponse> handleNoTaskException(NoTaskException ex) {
-        log.info("Not found task: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse("Task not found"));
+        log.info(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(ex.getMessage()));
     }
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableMessage(

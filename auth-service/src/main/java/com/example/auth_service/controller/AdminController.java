@@ -2,7 +2,6 @@ package com.example.auth_service.controller;
 
 import com.example.auth_service.dto.UserResponseDto;
 import com.example.auth_service.service.UserService;
-import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

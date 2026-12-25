@@ -5,6 +5,7 @@ import com.example.deadliner.enums.OutboxStatus;
 import com.example.deadliner.enums.TaskStatus;
 import com.example.deadliner.model.OutboxEntity;
 import com.example.deadliner.repository.OutboxRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -20,12 +21,14 @@ public class OutboxPublisher {
     private final OutboxRepository outboxRepository;
     private final RabbitTemplate rabbitTemplate;
     private final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
+    private final MeterRegistry meterRegistry;
 
     public OutboxPublisher(
-            OutboxRepository outboxRepository, RabbitTemplate rabbitTemplate) {
+            OutboxRepository outboxRepository, RabbitTemplate rabbitTemplate, MeterRegistry meterRegistry) {
 
         this.outboxRepository = outboxRepository;
         this.rabbitTemplate = rabbitTemplate;
+        this.meterRegistry = meterRegistry;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -46,11 +49,12 @@ public class OutboxPublisher {
 
                 entity.setOutboxStatus(OutboxStatus.SENT);
                 outboxRepository.save(entity);
+                meterRegistry.counter("deadliner.event.emission").increment();
                 log.info("Send to rabbit(change status) event with task_id: {}", entity.getTaskId());
-                log.info("Send to rabbit(change status) event with status: {}", entity.getOutboxStatus());
 
             } catch (Exception e) {
                 log.error("NOT SEND TO RABBIT, CAUSE: {}",e.getMessage());
+                meterRegistry.counter("deadliner.event.emission_fault").increment();
                 entity.setOutboxStatus(OutboxStatus.PROCESS);
                 outboxRepository.save(entity);
             }

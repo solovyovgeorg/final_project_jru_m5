@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111827">
+  <title>Task App</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Task App">task<span>.</span></a>
+      <div id="session-area" class="session-area"></div>
+    </header>
+
+    <main>
+      <section id="auth-view" class="auth-layout">
+        <div class="intro">
+          <p class="eyebrow">TASK MANAGEMENT</p>
+          <h1>Все задачи<br>под контролем.</h1>
+          <p class="muted">Создавайте задачи, следите за сроками и управляйте работой в одном месте.</p>
+        </div>
+        <div class="panel auth-panel">
+          <div class="tabs" role="tablist" aria-label="Авторизация">
+            <button class="tab active" data-auth-tab="login" type="button">Вход</button>
+            <button class="tab" data-auth-tab="register" type="button">Регистрация</button>
+          </div>
+          <form id="login-form" class="form-stack">
+            <label>Имя пользователя<input name="name" autocomplete="username" required minlength="1" placeholder="alice"></label>
+            <label>Пароль<input name="password" type="password" autocomplete="current-password" required minlength="1" placeholder="Ваш пароль"></label>
+            <button class="button primary" type="submit">Войти</button>
+          </form>
+          <form id="register-form" class="form-stack hidden">
+            <label>Имя пользователя<input name="name" autocomplete="username" required minlength="1" placeholder="alice"></label>
+            <label>Email<input name="email" type="email" autocomplete="email" required placeholder="alice@example.com"></label>
+            <label>Пароль<input name="password" type="password" autocomplete="new-password" required minlength="1" placeholder="Придумайте пароль"></label>
+            <button class="button primary" type="submit">Создать аккаунт</button>
+          </form>
+          <p id="auth-message" class="form-message" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section id="app-view" class="hidden">
+        <div class="welcome-row">
+          <div><p class="eyebrow">РАБОЧЕЕ ПРОСТРАНСТВО</p><h1 id="welcome-title">Мои задачи</h1></div>
+          <button id="new-task-button" class="button primary" type="button">＋ Новая задача</button>
+        </div>
+
+        <nav class="main-tabs" aria-label="Разделы">
+          <button class="main-tab active" data-view="tasks" type="button">Мои задачи</button>
+          <button class="main-tab" data-view="admin" type="button">Администрирование</button>
+        </nav>
+
+        <section id="tasks-view" class="content-view">
+          <div class="toolbar">
+            <div><h2>Список задач</h2><p class="muted">Задачи, привязанные к вашему аккаунту</p></div>
+            <label class="sort-control">Сортировка
+              <select id="sort-select">
+                <option value="createdAt">По дате создания</option>
+                <option value="title">По названию</option>
+                <option value="taskStatus">По статусу</option>
+              </select>
+            </label>
+          </div>
+          <div id="tasks-list" class="task-list"></div>
+          <div id="tasks-empty" class="empty-state hidden"><div class="empty-mark">＋</div><h3>Пока нет задач</h3><p class="muted">Создайте первую задачу, чтобы начать.</p><button class="button secondary" id="empty-create-button" type="button">Создать задачу</button></div>
+        </section>
+
+        <section id="admin-view" class="content-view hidden">
+          <div class="toolbar"><div><h2>Пользователи</h2><p class="muted">Управление аккаунтами и ролями</p></div><button id="load-users-button" class="button secondary" type="button">Обновить</button></div>
+          <div id="users-list" class="users-list"><p class="muted">Откройте раздел, чтобы загрузить пользователей.</p></div>
+        </section>
+      </section>
+    </main>
+    <footer><span>Task App</span><span>Task management</span></footer>
+  </div>
+
+  <dialog id="task-dialog" class="modal">
+    <form id="task-form" method="dialog">
+      <div class="modal-heading"><div><p class="eyebrow">НОВАЯ ЗАПИСЬ</p><h2>Создать задачу</h2></div><button class="icon-button" type="button" data-close="task-dialog" aria-label="Закрыть">×</button></div>
+      <label>Название<input name="title" required minlength="1" maxlength="255" placeholder="Подготовить отчёт"></label>
+      <label>Описание<textarea name="description" required minlength="1" rows="4" placeholder="Что необходимо сделать?"></textarea></label>
+      <label>Дедлайн<input name="deadline" type="datetime-local" required></label>
+      <p class="hint">Время будет отправлено серверу с часовым смещением вашего браузера.</p>
+      <p id="task-form-message" class="form-message" aria-live="polite"></p>
+      <div class="modal-actions"><button class="button secondary" type="button" data-close="task-dialog">Отмена</button><button class="button primary" type="submit">Создать</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="task-detail-dialog" class="modal">
+    <div class="modal-heading"><div><p class="eyebrow">ЗАДАЧА</p><h2 id="detail-title">Детали задачи</h2></div><button class="icon-button" type="button" data-close="task-detail-dialog" aria-label="Закрыть">×</button></div>
+    <div id="task-detail-content"></div>
+    <div class="modal-actions"><button class="button secondary" type="button" data-close="task-detail-dialog">Закрыть</button></div>
+  </dialog>
+
+  <dialog id="user-dialog" class="modal">
+    <div class="modal-heading"><div><p class="eyebrow">АДМИНИСТРИРОВАНИЕ</p><h2 id="user-dialog-title">Пользователь</h2></div><button class="icon-button" type="button" data-close="user-dialog" aria-label="Закрыть">×</button></div>
+    <div id="user-detail-content"></div>
+    <div class="modal-actions"><button class="button secondary" type="button" data-close="user-dialog">Закрыть</button></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

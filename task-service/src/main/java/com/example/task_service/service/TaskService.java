@@ -7,6 +7,7 @@ import com.example.task_service.exception.AccessException;
 import com.example.task_service.exception.NoTaskException;
 import com.example.task_service.model.Task;
 import com.example.task_service.repository.TaskRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,11 +25,13 @@ public class TaskService {
     private final TaskRepository repository;
     private final OutboxService outboxService;
     private final Logger log = LoggerFactory.getLogger(TaskService.class);
+    private final MeterRegistry meterRegistry;
     private final Set<String> availableSortEnvs = Set.of("createdAt", "title", "taskStatus");
 
-    public TaskService(TaskRepository repository, OutboxService outboxService) {
+    public TaskService(TaskRepository repository, OutboxService outboxService, MeterRegistry meterRegistry) {
         this.repository = repository;
         this.outboxService = outboxService;
+        this.meterRegistry = meterRegistry;
     }
 
 
@@ -52,6 +55,7 @@ public class TaskService {
     public Task createTaskByDto(TaskCreateDto dto, Long authorID) {
         Task task = repository.save(getTaskByCreateDto(dto,authorID));
         OutboxEntity outboxEntity = outboxService.saveOutboxEntityByTask(task);
+        meterRegistry.counter("task.created").increment();
         log.info("create task, id: {}",task.getId());
         log.debug("create taskOutboxEntity, id: {}",outboxEntity.getId());
         return task;
@@ -84,6 +88,8 @@ public class TaskService {
        Task task = repository.findById(taskId).orElseThrow(()->new NoTaskException(taskId.toString()));
        task.setTaskStatus(status);
        repository.save(task);
+       meterRegistry.counter("task.statuschange").increment();
+       log.info("TaskId {} status changed: {}", task.getId(), task.getTaskStatus());
     }
     private Task getTaskByCreateDto(TaskCreateDto dto, Long authorID) {
         Task task = new Task();

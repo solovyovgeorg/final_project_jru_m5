@@ -11,6 +11,7 @@ import com.example.auth_service.model.*;
 import com.example.auth_service.repository.JwtRepository;
 import com.example.auth_service.repository.RoleRepository;
 import io.jsonwebtoken.Claims;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.transaction.annotation.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,15 +30,17 @@ public class AuthenticationService {
     private final RoleRepository roleRepository;
     private final JwtRepository jwtRepository;
     private final PasswordEncoder encoder;
+    private final MeterRegistry meterRegistry;
     private final String HASH_ALGORITHM = "SHA-256";
     private final Logger logger = LoggerFactory.getLogger(AuthenticationService.class);
 
-    public AuthenticationService(JwtProvider provider, UserService userService, RoleRepository roleRepository, JwtRepository jwtRepository, PasswordEncoder encoder) {
+    public AuthenticationService(JwtProvider provider, UserService userService, RoleRepository roleRepository, JwtRepository jwtRepository, PasswordEncoder encoder, MeterRegistry meterRegistry) {
         this.provider = provider;
         this.userService = userService;
         this.roleRepository = roleRepository;
         this.jwtRepository = jwtRepository;
         this.encoder = encoder;
+        this.meterRegistry = meterRegistry;
     }
 
     public JwtResponseDto login(LoginRequest loginRequest) {
@@ -47,6 +50,8 @@ public class AuthenticationService {
             String refreshToken = provider.generateRefreshToken(user);
             String hashRefreshToken = hashToken(refreshToken);
             jwtRepository.save(new JwtHashEntity(user.getId(), hashRefreshToken));
+            meterRegistry.counter("jwt.emission").increment();
+            logger.info("User {} login succesful",user.getName());
             return new JwtResponseDto(accessToken, refreshToken);
         }
         throw new AuthException("Pass is wrong!");
@@ -57,6 +62,8 @@ public class AuthenticationService {
         final String hashPass = encoder.encode(request.getPassword());
         final User user = new User(request.getName(), hashPass, request.getEmail(), Set.of(defaultRole));
         userService.saveUser(user);
+        meterRegistry.counter("user.created").increment();
+        logger.info("User {} registered", user.getName());
     }
 
     @Transactional
@@ -74,6 +81,8 @@ public class AuthenticationService {
             String newRefreshToken = provider.generateRefreshToken(user);
             jwtHash.setJwtHash(hashToken(newRefreshToken));
             jwtRepository.save(jwtHash);
+            logger.info("Refresh token updated for user {}", user.getName());
+            meterRegistry.counter("user.jwt.emission").increment();
             return new JwtResponseDto(accessToken, newRefreshToken);
         }
         throw new AuthException("Refresh token is invalid");

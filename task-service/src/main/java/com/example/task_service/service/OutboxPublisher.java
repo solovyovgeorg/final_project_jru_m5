@@ -3,6 +3,7 @@ import com.example.task_service.model.OutboxEntity;
 import com.example.task_service.model.TaskEvent;
 import com.example.task_service.enums.OutboxStatus;
 import com.example.task_service.repository.OutboxRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -17,11 +18,13 @@ public class OutboxPublisher {
     private final OutboxRepository outboxRepository;
     private final RabbitTemplate rabbitTemplate;
     private final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
+    private final MeterRegistry meterRegistry;
 
     public OutboxPublisher(
-            OutboxRepository outboxRepository, RabbitTemplate rabbitTemplate) {
+            OutboxRepository outboxRepository, RabbitTemplate rabbitTemplate, MeterRegistry meterRegistry) {
         this.outboxRepository = outboxRepository;
         this.rabbitTemplate = rabbitTemplate;
+        this.meterRegistry = meterRegistry;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -45,10 +48,13 @@ public class OutboxPublisher {
                 );
 
                 entity.setOutboxStatus(OutboxStatus.SENT);
-                log.info("Send to rabbit task with id: {}", entity.getId());
+                log.info("Send to event task.created (task id: {})", entity.getId());
+                meterRegistry.counter("task.event.emission").increment();
+
             } catch (Exception e) {
-                log.error("NOT SEND TO RABBIT, CAUSE: {}",e.getMessage());
+                log.error("Event (task id {}) not send, CAUSE: {}",entity.getTaskId(),e.getMessage());
                 entity.setOutboxStatus(OutboxStatus.PROCESS);
+                meterRegistry.counter("task.event.emission_fault").increment();
             }
             outboxRepository.save(entity);
         }

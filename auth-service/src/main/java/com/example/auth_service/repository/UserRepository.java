@@ -12,4 +12,5 @@ public interface UserRepository extends CrudRepository<User, Long> {
     Optional<User> getById(Long userId);
     Optional<User> getByName(String name);
     List<User> findAll();
+    boolean existsByName(String username);
 }

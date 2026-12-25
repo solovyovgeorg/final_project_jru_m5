@@ -29,13 +29,13 @@ public class UserService {
 
     public User getByName(String name) {
         User user = repository.getByName(name)
-                .orElseThrow(() -> new UserNotFoundEx("Not found: " + name));
+                .orElseThrow(() -> new UserNotFoundEx("Not found user: " + name));
         return user;
     }
 
     public UserResponseDto saveUser(User user) {
         if (repository.getByName(user.getName()).isPresent()) {
-            throw new UserAlreadyExistEx(user.getName());
+            throw new UserAlreadyExistEx("User "+ user.getName() + " already exist");
         }
         UserResponseDto dto = userToResponseDto(repository.save(user));
         return dto;
@@ -43,12 +43,12 @@ public class UserService {
 
     public User getById(Long id) {
         return repository.getById(id)
-                .orElseThrow(() -> new UserNotFoundEx("Not found: " + id.toString()));
+                .orElseThrow(() -> new UserNotFoundEx("Not found userId: " + id.toString()));
     }
 
     public UserResponseDto getDtoById(Long id) {
         User user = repository.getById(id)
-                .orElseThrow(() -> new UserNotFoundEx("Not found: " + id.toString()));
+                .orElseThrow(() -> new UserNotFoundEx("Not found userId: " + id.toString()));
         return userToResponseDto(user);
     }
 
