@@ -1,6 +1,7 @@
 # Task App — микросервисное приложение для управления задачами и дедлайнами
 
 Учебный проект на Spring Boot: три микросервиса (`auth-service`, `task-service`, `deadliner-service`), PostgreSQL, RabbitMQ, nginx и стек наблюдаемости (ELK + Prometheus + Grafana).
+Этот ридми сгенерен ИИ, но отредактирован человеком.
 
 ## Содержание
 
@@ -137,6 +138,8 @@ flowchart LR
    docker compose down -v       # с удалением volume Prometheus/Grafana
    ```
 
+> **Важно:** Доступен фронтенд http://localhost:8080/, фронтенд генерировал ИИ.
+
 > **Важно:** `JWT_ACCESS_SECRET` в `auth-service/.env` и `task-service/.env` должен быть одинаковым, иначе task-service не сможет валидировать access-токены.
 
 ### Локальный запуск сервиса
@@ -262,5 +265,5 @@ deadliner.event.received - количество принятых событий 
 
 ## Тесты
 
-Тесты в процессе. Простите :(
+Тесты в процессе, нагенерить ИИ не позволила совесть, а руками не успел. Простите :(
 
