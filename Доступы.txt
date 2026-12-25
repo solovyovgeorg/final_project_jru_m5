@@ -1,4 +1,0 @@
-Администрирование пользователей: admin / admin (можно задать в .env auth-service)
-Prometheus: http://localhost:9090
-Grafana: http://localhost:3000 admin / admin
-Kibana: http://localhost:5601
